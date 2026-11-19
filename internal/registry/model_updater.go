@@ -207,6 +207,105 @@ func loadModelsFromBytes(data []byte, source string) error {
 	return nil
 }
 
+func parseEmbeddedModelsCatalog() *staticModelsJSON {
+	var parsed staticModelsJSON
+	if err := json.Unmarshal(embeddedModelsJSON, &parsed); err != nil {
+		return nil
+	}
+	if err := validateModelsCatalog(&parsed); err != nil {
+		return nil
+	}
+	return &parsed
+}
+
+func cloneStaticModelsCatalog(src *staticModelsJSON) *staticModelsJSON {
+	if src == nil {
+		return nil
+	}
+	return &staticModelsJSON{
+		Claude:      cloneModelInfos(src.Claude),
+		Gemini:      cloneModelInfos(src.Gemini),
+		Vertex:      cloneModelInfos(src.Vertex),
+		AIStudio:    cloneModelInfos(src.AIStudio),
+		CodexFree:   cloneModelInfos(src.CodexFree),
+		CodexTeam:   cloneModelInfos(src.CodexTeam),
+		CodexPlus:   cloneModelInfos(src.CodexPlus),
+		CodexPro:    cloneModelInfos(src.CodexPro),
+		Kimi:        cloneModelInfos(src.Kimi),
+		Antigravity: cloneModelInfos(src.Antigravity),
+		XAI:         cloneModelInfos(src.XAI),
+		Devin:       cloneModelInfos(src.Devin),
+		Meta:        cloneModelInfos(src.Meta),
+	}
+}
+
+// mergeStaticModelsCatalog merges local (embedded) and remote catalogs with local-primary
+// precedence: every model defined locally is retained verbatim, and remote entries
+// are appended incrementally only for model IDs absent from the local section.
+func mergeStaticModelsCatalog(local, remote *staticModelsJSON) *staticModelsJSON {
+	if local == nil {
+		if remote == nil {
+			return &staticModelsJSON{}
+		}
+		return cloneStaticModelsCatalog(remote)
+	}
+	if remote == nil {
+		return cloneStaticModelsCatalog(local)
+	}
+	return &staticModelsJSON{
+		Claude:      mergeModelSection(local.Claude, remote.Claude),
+		Gemini:      mergeModelSection(local.Gemini, remote.Gemini),
+		Vertex:      mergeModelSection(local.Vertex, remote.Vertex),
+		AIStudio:    mergeModelSection(local.AIStudio, remote.AIStudio),
+		CodexFree:   mergeModelSection(local.CodexFree, remote.CodexFree),
+		CodexTeam:   mergeModelSection(local.CodexTeam, remote.CodexTeam),
+		CodexPlus:   mergeModelSection(local.CodexPlus, remote.CodexPlus),
+		CodexPro:    mergeModelSection(local.CodexPro, remote.CodexPro),
+		Kimi:        mergeModelSection(local.Kimi, remote.Kimi),
+		Antigravity: mergeModelSection(local.Antigravity, remote.Antigravity),
+		XAI:         mergeModelSection(local.XAI, remote.XAI),
+		Devin:       mergeModelSection(local.Devin, remote.Devin),
+		Meta:        mergeModelSection(local.Meta, remote.Meta),
+	}
+}
+
+func mergeModelSection(local, remote []*ModelInfo) []*ModelInfo {
+	if len(local) == 0 && len(remote) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(local)+len(remote))
+	merged := make([]*ModelInfo, 0, len(local)+len(remote))
+	for _, m := range local {
+		if m == nil {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(m.ID))
+		if key == "" {
+			continue
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		merged = append(merged, cloneModelInfo(m))
+	}
+	for _, m := range remote {
+		if m == nil {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(m.ID))
+		if key == "" {
+			continue
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		merged = append(merged, cloneModelInfo(m))
+	}
+	return merged
+}
+
 func getModels() *staticModelsJSON {
 	modelsCatalogStore.mu.RLock()
 	defer modelsCatalogStore.mu.RUnlock()

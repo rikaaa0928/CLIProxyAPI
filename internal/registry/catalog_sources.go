@@ -328,13 +328,20 @@ func publishCatalogBytes(data []byte) ([]string, error) {
 	if errValidate := validateModelsCatalog(&parsed); errValidate != nil {
 		return nil, errValidate
 	}
-	old := getModels()
-	if len(parsed.Meta) == 0 && old != nil {
-		parsed.Meta = old.Meta
+	merged := &parsed
+	if localBase := parseEmbeddedModelsCatalog(); localBase != nil {
+		merged = mergeStaticModelsCatalog(localBase, &parsed)
+		if errValidateMerged := validateModelsCatalog(merged); errValidateMerged != nil {
+			return nil, errValidateMerged
+		}
 	}
-	changed := detectChangedProviders(old, &parsed)
+	old := getModels()
+	if len(merged.Meta) == 0 && old != nil {
+		merged.Meta = cloneModelInfos(old.Meta)
+	}
+	changed := detectChangedProviders(old, merged)
 	modelsCatalogStore.mu.Lock()
-	modelsCatalogStore.data = &parsed
+	modelsCatalogStore.data = merged
 	modelsCatalogStore.mu.Unlock()
 	return changed, nil
 }
