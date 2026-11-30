@@ -97,6 +97,7 @@ func detectChangedProviders(oldData, newData *staticModelsJSON) []string {
 		{"codex", oldData.CodexTeam, newData.CodexTeam},
 		{"codex", oldData.CodexPlus, newData.CodexPlus},
 		{"codex", oldData.CodexPro, newData.CodexPro},
+		{"copilot", oldData.Copilot, newData.Copilot},
 		{"kimi", oldData.Kimi, newData.Kimi},
 		{"kimi-ai", oldData.Kimi, newData.Kimi},
 		{"kimi.ai", oldData.Kimi, newData.Kimi},
@@ -223,6 +224,7 @@ func cloneStaticModelsCatalog(src *staticModelsJSON) *staticModelsJSON {
 		return nil
 	}
 	return &staticModelsJSON{
+		Copilot:     cloneModelInfos(src.Copilot),
 		Claude:      cloneModelInfos(src.Claude),
 		Gemini:      cloneModelInfos(src.Gemini),
 		Vertex:      cloneModelInfos(src.Vertex),
@@ -240,8 +242,10 @@ func cloneStaticModelsCatalog(src *staticModelsJSON) *staticModelsJSON {
 }
 
 // mergeStaticModelsCatalog merges local (embedded) and remote catalogs with local-primary
-// precedence: every model defined locally is retained verbatim, and remote entries
-// are appended incrementally only for model IDs absent from the local section.
+// precedence for non-Copilot sections: every model defined locally is retained verbatim,
+// and remote entries are appended incrementally only for model IDs absent from the local
+// section. Copilot preserves remote presence/omission semantics directly so empty or
+// omitted copilot sections clear local Copilot presets as expected by upstream tests.
 func mergeStaticModelsCatalog(local, remote *staticModelsJSON) *staticModelsJSON {
 	if local == nil {
 		if remote == nil {
@@ -253,6 +257,7 @@ func mergeStaticModelsCatalog(local, remote *staticModelsJSON) *staticModelsJSON
 		return cloneStaticModelsCatalog(local)
 	}
 	return &staticModelsJSON{
+		Copilot:     cloneModelInfos(remote.Copilot),
 		Claude:      mergeModelSection(local.Claude, remote.Claude),
 		Gemini:      mergeModelSection(local.Gemini, remote.Gemini),
 		Vertex:      mergeModelSection(local.Vertex, remote.Vertex),
@@ -329,6 +334,7 @@ func validateModelsCatalog(data *staticModelsJSON) error {
 		{name: "codex-team", models: data.CodexTeam},
 		{name: "codex-plus", models: data.CodexPlus},
 		{name: "codex-pro", models: data.CodexPro},
+		{name: "copilot", models: data.Copilot},
 		{name: "kimi", models: data.Kimi},
 		{name: "antigravity", models: data.Antigravity},
 		{name: "xai", models: data.XAI},
