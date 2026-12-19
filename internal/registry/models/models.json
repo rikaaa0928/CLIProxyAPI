@@ -370,6 +370,33 @@
       }
     },
     {
+      "id": "gemini-helium",
+      "object": "model",
+      "owned_by": "copilot",
+      "type": "copilot",
+      "display_name": "Gemini Helium",
+      "context_length": 1048576,
+      "inputTokenLimit": 983040,
+      "outputTokenLimit": 65536,
+      "max_completion_tokens": 65536,
+      "supportedInputModalities": [
+        "text",
+        "image"
+      ],
+      "supportedOutputModalities": [
+        "text"
+      ],
+      "thinking": {
+        "levels": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      }
+    },
+    {
       "id": "kimi-k3",
       "object": "model",
       "owned_by": "copilot",
@@ -1904,6 +1931,38 @@
       }
     },
     {
+      "id": "gemini-helium",
+      "object": "model",
+      "owned_by": "google",
+      "type": "gemini",
+      "display_name": "Gemini Helium",
+      "name": "models/gemini-helium",
+      "description": "Gemini Helium",
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "thinking": {
+        "levels": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "supportedInputModalities": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "supportedOutputModalities": [
+        "text"
+      ],
+      "native_capabilities": {
+        "web_search": true
+      }
+    },
+    {
       "id": "gemini-omni-1.2-flash",
       "object": "model",
       "owned_by": "google",
@@ -2730,6 +2789,38 @@
       "max_completion_tokens": 65536,
       "thinking": {
         "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "supportedInputModalities": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "supportedOutputModalities": [
+        "text"
+      ],
+      "native_capabilities": {
+        "web_search": true
+      }
+    },
+    {
+      "id": "gemini-helium",
+      "object": "model",
+      "owned_by": "google",
+      "type": "gemini",
+      "display_name": "Gemini Helium",
+      "name": "gemini-helium",
+      "description": "Gemini Helium",
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "thinking": {
+        "levels": [
+          "minimal",
           "low",
           "medium",
           "high",
@@ -3731,6 +3822,38 @@
         "max": 65535,
         "dynamic_allowed": true,
         "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "supportedInputModalities": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "supportedOutputModalities": [
+        "text"
+      ],
+      "native_capabilities": {
+        "web_search": true
+      }
+    },
+    {
+      "id": "gemini-helium",
+      "object": "model",
+      "owned_by": "google",
+      "type": "gemini",
+      "display_name": "Gemini Helium",
+      "name": "models/gemini-helium",
+      "description": "Gemini Helium",
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "thinking": {
+        "levels": [
+          "minimal",
           "low",
           "medium",
           "high",
@@ -5762,6 +5885,38 @@
         "min": 1,
         "max": 65535,
         "dynamic_allowed": true,
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "supportedInputModalities": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "supportedOutputModalities": [
+        "text"
+      ],
+      "native_capabilities": {
+        "web_search": true
+      }
+    },
+    {
+      "id": "gemini-helium-xhigh",
+      "object": "model",
+      "owned_by": "antigravity",
+      "type": "antigravity",
+      "supports_web_search": true,
+      "display_name": "Gemini Helium",
+      "name": "gemini-helium-xhigh",
+      "description": "Gemini Helium (XHigh)",
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "thinking": {
         "levels": [
           "low",
           "medium",

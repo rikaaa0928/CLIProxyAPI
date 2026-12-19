@@ -160,4 +160,78 @@ func TestApplyThinking_UserDefinedCrossProtocolAndSpecialLevelBehavior(t *testin
 			t.Fatalf("unexpected thinkingLevel=AUTO preserved: %s", out)
 		}
 	})
+
+	t.Run("gemini_helium_never_emits_thinking_budget", func(t *testing.T) {
+		for _, tc := range []struct {
+			name       string
+			fromFormat string
+			sourceBody string
+			body       string
+			wantLevel  string
+		}{
+			{
+				name:       "responses_minimal",
+				fromFormat: "openai-response",
+				sourceBody: `{"model":"gemini-helium","reasoning":{"effort":"minimal"},"input":"hi"}`,
+				body:       `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"minimal"}},"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+				wantLevel:  "minimal",
+			},
+			{
+				name:       "responses_xhigh",
+				fromFormat: "openai-response",
+				sourceBody: `{"model":"gemini-helium","reasoning":{"effort":"xhigh"},"input":"hi"}`,
+				body:       `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"xhigh"}},"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+				wantLevel:  "xhigh",
+			},
+			{
+				name:       "responses_auto_converts_to_medium_level",
+				fromFormat: "openai-response",
+				sourceBody: `{"model":"gemini-helium","reasoning":{"effort":"auto"},"input":"hi"}`,
+				body:       `{"generationConfig":{"thinkingConfig":{"thinkingBudget":-1}},"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+				wantLevel:  "medium",
+			},
+			{
+				name:       "responses_none_clamps_to_minimal_level",
+				fromFormat: "openai-response",
+				sourceBody: `{"model":"gemini-helium","reasoning":{"effort":"none"},"input":"hi"}`,
+				body:       `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"none"}},"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+				wantLevel:  "minimal",
+			},
+			{
+				name:       "responses_max_clamps_to_xhigh_level",
+				fromFormat: "openai-response",
+				sourceBody: `{"model":"gemini-helium","reasoning":{"effort":"max"},"input":"hi"}`,
+				body:       `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"max"}},"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+				wantLevel:  "xhigh",
+			},
+			{
+				name:       "claude_budget_converts_to_level",
+				fromFormat: "claude",
+				sourceBody: `{"model":"gemini-helium","thinking":{"type":"enabled","budget_tokens":8192},"messages":[{"role":"user","content":"hi"}]}`,
+				body:       `{"generationConfig":{"thinkingConfig":{"thinkingBudget":8192}},"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+				wantLevel:  "medium",
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				out, errApply := thinking.ApplyThinkingWithSourceAndSummary(
+					[]byte(tc.body),
+					[]byte(tc.sourceBody),
+					"gemini-helium",
+					tc.fromFormat,
+					"gemini",
+					"vertex",
+					thinking.SummaryConfig{},
+				)
+				if errApply != nil {
+					t.Fatalf("ApplyThinkingWithSourceAndSummary() error = %v", errApply)
+				}
+				if got := ojson.GetBytes(out, "generationConfig.thinkingConfig.thinkingLevel").String(); got != tc.wantLevel {
+					t.Fatalf("thinkingLevel = %q, want %q; body=%s", got, tc.wantLevel, out)
+				}
+				if ojson.GetBytes(out, "generationConfig.thinkingConfig.thinkingBudget").Exists() {
+					t.Fatalf("unexpected thinkingBudget for gemini-helium: %s", out)
+				}
+			})
+		}
+	})
 }

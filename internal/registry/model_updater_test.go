@@ -170,4 +170,57 @@ func TestPublishCatalogBytesLocalPrimaryRemoteIncremental(t *testing.T) {
 	if got := LookupStaticModelInfoByChannel("gemini-4-neon", "vertex"); got == nil {
 		t.Fatal("local vertex/gemini-4-neon lost after second refresh")
 	}
+	for _, tc := range []struct {
+		channel string
+		modelID string
+	}{
+		{channel: "gemini", modelID: "gemini-helium"},
+		{channel: "gemini-interactions", modelID: "gemini-helium"},
+		{channel: "vertex", modelID: "gemini-helium"},
+		{channel: "aistudio", modelID: "gemini-helium"},
+		{channel: "antigravity", modelID: "gemini-helium-xhigh"},
+	} {
+		if got := LookupStaticModelInfoByChannel(tc.modelID, tc.channel); got == nil {
+			t.Fatalf("local %s/%s lost after second refresh", tc.channel, tc.modelID)
+		}
+	}
+}
+
+func TestGeminiHeliumRegisteredAcrossChannels(t *testing.T) {
+	apiLevels := []string{"minimal", "low", "medium", "high", "xhigh"}
+	antigravityLevels := []string{"low", "medium", "high", "xhigh"}
+
+	for _, tc := range []struct {
+		channel    string
+		modelID    string
+		wantLevels []string
+	}{
+		{channel: "gemini", modelID: "gemini-helium", wantLevels: apiLevels},
+		{channel: "gemini-interactions", modelID: "gemini-helium", wantLevels: apiLevels},
+		{channel: "vertex", modelID: "gemini-helium", wantLevels: apiLevels},
+		{channel: "aistudio", modelID: "gemini-helium", wantLevels: apiLevels},
+		{channel: "antigravity", modelID: "gemini-helium-xhigh", wantLevels: antigravityLevels},
+		{channel: "copilot", modelID: "gemini-helium", wantLevels: apiLevels},
+	} {
+		t.Run(tc.channel, func(t *testing.T) {
+			info := LookupStaticModelInfoByChannel(tc.modelID, tc.channel)
+			if info == nil {
+				t.Fatalf("missing %s in channel %s", tc.modelID, tc.channel)
+			}
+			if info.ContextLength != 1048576 || info.MaxCompletionTokens != 65536 {
+				t.Fatalf("%s/%s limits = (%d, %d), want (1048576, 65536)", tc.channel, tc.modelID, info.ContextLength, info.MaxCompletionTokens)
+			}
+			if info.Thinking == nil || !slices.Equal(info.Thinking.Levels, tc.wantLevels) {
+				t.Fatalf("%s/%s thinking levels = %+v, want %v", tc.channel, tc.modelID, info.Thinking, tc.wantLevels)
+			}
+			if info.Thinking.Min != 0 || info.Thinking.Max != 0 || info.Thinking.DynamicAllowed {
+				t.Fatalf("%s/%s unexpected budget/dynamic thinking config (Helium rejects thinking_budget): %+v", tc.channel, tc.modelID, info.Thinking)
+			}
+			if tc.channel != "copilot" {
+				if info.NativeCapabilities == nil || info.NativeCapabilities.WebSearch == nil || !*info.NativeCapabilities.WebSearch {
+					t.Fatalf("%s/%s missing native web_search capability: %+v", tc.channel, tc.modelID, info.NativeCapabilities)
+				}
+			}
+		})
+	}
 }
